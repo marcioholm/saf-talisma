@@ -184,7 +184,7 @@ export default async function Home() {
             <>
               <div className="hm-lead">
                 <span className="hm-kicker">Em destaque · {fmtData(principal.published_at, { day: "2-digit", month: "long" })}</span>
-                <h1>
+                <h1 className={principal.titulo.length > 70 ? "is-long" : principal.titulo.length > 45 ? "is-mid" : ""}>
                   <Link href={`/noticias/${principal.slug}`}>{principal.titulo}</Link>
                 </h1>
                 {principal.resumo && <p>{principal.resumo.length > 220 ? principal.resumo.slice(0, 217) + "…" : principal.resumo}</p>}
