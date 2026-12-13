@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { associationConfig } from "../lib/association-config";
+import { Suspense } from "react";
 import GoogleAnalytics from "../components/google-analytics";
 import "./globals.css";
 
@@ -82,7 +83,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <link rel="apple-touch-icon" href="/logo-saf.svg" />
       </head>
       <body>
-        <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || ""} />
+        <Suspense fallback={null}>
+          <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || ""} />
+        </Suspense>
         {children}
       </body>
     </html>
