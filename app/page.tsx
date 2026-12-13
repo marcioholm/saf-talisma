@@ -174,6 +174,129 @@ async function getSponsors(): Promise<Sponsor[]> {
   return [];
 }
 
+type Game = {
+  id: string;
+  adversario: string;
+  escudo_adversario_url: string | null;
+  fase_rodada: string | null;
+  data_jogo: string;
+  local: string | null;
+  cidade: string | null;
+  casa_fora: "casa" | "fora";
+  status: string;
+  placar_nosso: number | null;
+  placar_adversario: number | null;
+  competicao: { nome: string } | null;
+};
+
+const GAME_FIELDS =
+  "id,adversario,escudo_adversario_url,fase_rodada,data_jogo,local,cidade,casa_fora,status,placar_nosso,placar_adversario,competicao:competitions(nome)";
+
+async function getMatchCenter(): Promise<{ ultimo: Game | null; proximo: Game | null }> {
+  const headers = { apikey: supabaseAnonKey, Authorization: `Bearer ${supabaseAnonKey}` };
+  const agora = new Date().toISOString();
+  try {
+    const [u, p] = await Promise.all([
+      fetch(`${supabaseUrl}/rest/v1/games?select=${GAME_FIELDS}&status=eq.encerrado&order=data_jogo.desc&limit=1`, {
+        headers,
+        next: { revalidate: 60 },
+      }),
+      fetch(
+        `${supabaseUrl}/rest/v1/games?select=${GAME_FIELDS}&status=in.(agendado,andamento)&data_jogo=gte.${encodeURIComponent(agora)}&order=data_jogo.asc&limit=1`,
+        { headers, next: { revalidate: 60 } }
+      ),
+    ]);
+    const ultimo = u.ok ? ((await u.json()) as Game[])[0] ?? null : null;
+    const proximo = p.ok ? ((await p.json()) as Game[])[0] ?? null : null;
+    return { ultimo, proximo };
+  } catch (e) {
+    console.error("Erro ao carregar jogos da home:", e);
+    return { ultimo: null, proximo: null };
+  }
+}
+
+function dataJogo(iso: string) {
+  const d = new Date(iso);
+  const dia = d.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "short", timeZone: "America/Sao_Paulo" });
+  const hora = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
+  return `${dia.replace(".", "")} · ${hora}`;
+}
+
+function Crest({ url, nome }: { url?: string | null; nome: string }) {
+  if (url) return <img className="mc-crest" src={publicFileUrl(url)} alt={nome} />;
+  const sigla = nome
+    .split(/\s+/)
+    .filter((w) => w.length > 2)
+    .slice(0, 3)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase();
+  return <span className="mc-crest mc-crest-text">{sigla || nome.slice(0, 3).toUpperCase()}</span>;
+}
+
+function MatchCard({ jogo, tipo }: { jogo: Game | null; tipo: "ultimo" | "proximo" }) {
+  const titulo = tipo === "ultimo" ? "Último jogo" : "Próximo jogo";
+  if (!jogo) {
+    return (
+      <article className="mc-card mc-empty">
+        <span className="mc-label">{titulo}</span>
+        <p>{tipo === "proximo" ? "Nada agendado no momento." : "Nenhum resultado registrado ainda."}</p>
+        <small>Acompanhe a agenda nas nossas redes sociais.</small>
+      </article>
+    );
+  }
+  const nos = { nome: "SAF Talismã", url: null as string | null };
+  const eles = { nome: jogo.adversario, url: jogo.escudo_adversario_url };
+  const [esq, dir] = jogo.casa_fora === "fora" ? [eles, nos] : [nos, eles];
+  const encerrado = tipo === "ultimo" && jogo.placar_nosso !== null && jogo.placar_adversario !== null;
+  const [pe, pd] =
+    jogo.casa_fora === "fora" ? [jogo.placar_adversario, jogo.placar_nosso] : [jogo.placar_nosso, jogo.placar_adversario];
+  const resultado = !encerrado
+    ? null
+    : jogo.placar_nosso! > jogo.placar_adversario!
+      ? "Vitória"
+      : jogo.placar_nosso! < jogo.placar_adversario!
+        ? "Derrota"
+        : "Empate";
+  const lugar = [jogo.local, jogo.cidade].filter(Boolean).join(" · ");
+  return (
+    <article className={`mc-card ${tipo === "proximo" ? "mc-next" : ""}`}>
+      <div className="mc-top">
+        <span className="mc-label">{titulo}</span>
+        <span className="mc-comp">{[jogo.competicao?.nome, jogo.fase_rodada].filter(Boolean).join(" · ")}</span>
+      </div>
+      <div className="mc-teams">
+        <div className="mc-team">
+          {esq === nos ? <img className="mc-crest" src="/logo-saf.svg" alt="SAF Talismã" /> : <Crest url={esq.url} nome={esq.nome} />}
+          <b>{esq.nome}</b>
+        </div>
+        <div className="mc-score">
+          {encerrado ? (
+            <>
+              <strong>
+                {pe}
+                <i>×</i>
+                {pd}
+              </strong>
+              <span className={`mc-result mc-${resultado!.toLowerCase()}`}>{resultado}</span>
+            </>
+          ) : (
+            <strong className="mc-vs">VS</strong>
+          )}
+        </div>
+        <div className="mc-team">
+          {dir === nos ? <img className="mc-crest" src="/logo-saf.svg" alt="SAF Talismã" /> : <Crest url={dir.url} nome={dir.nome} />}
+          <b>{dir.nome}</b>
+        </div>
+      </div>
+      <div className="mc-bottom">
+        <span>{dataJogo(jogo.data_jogo)}</span>
+        {lugar && <span>{lugar}</span>}
+      </div>
+    </article>
+  );
+}
+
 async function getLatestNews(): Promise<Post[]> {
   try {
     const res = await fetch(
@@ -191,14 +314,16 @@ async function getLatestNews(): Promise<Post[]> {
 }
 
 export default async function Home() {
-  const [{ destaque, evento, proximoDesafio, stats }, banners, sponsors, latestNews] = await Promise.all([
+  const [{ destaque, evento, proximoDesafio, stats }, banners, sponsors, latestNews, jogos] = await Promise.all([
     getHomeSettings(),
     getBanners(),
     getSponsors(),
     getLatestNews(),
+    getMatchCenter(),
   ]);
 
   const activeBanner = banners[0];
+  const materiaDestaque = latestNews.find((n) => n.imagem_url) ?? null;
 
   return (
     <main>
@@ -324,19 +449,48 @@ export default async function Home() {
               Últimas notícias <span>→</span>
             </Link>
           </div>
-          <div className="hero-number">
+          <div className={`hero-number ${materiaDestaque ? "hero-number-hidden" : ""}`}>
             {destaque.numero}
             <small>
               <Lines text={destaque.numero_rotulo} />
             </small>
           </div>
         </div>
-        <div className="hero-ball" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-          <i />
-          <i />
+        {materiaDestaque ? (
+          <Link href={`/noticias/${materiaDestaque.slug}`} className="hero-feature" aria-label={materiaDestaque.titulo}>
+            <img src={publicFileUrl(materiaDestaque.imagem_url!)} alt="" />
+            <div className="hero-feature-copy">
+              <span>Em destaque</span>
+              <h2>{materiaDestaque.titulo}</h2>
+              <small>
+                {new Date(materiaDestaque.published_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "long" })} · Leia
+                a matéria →
+              </small>
+            </div>
+          </Link>
+        ) : (
+          <div className="hero-ball" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+            <i />
+          </div>
+        )}
+      </section>
+
+      <section className="match-center" id="jogos-home">
+        <div className="shell">
+          <div className="mc-head">
+            <h2>Jogos</h2>
+            <Link href="/jogos">
+              Ver todos os jogos <b>→</b>
+            </Link>
+          </div>
+          <div className="mc-grid">
+            <MatchCard jogo={jogos.ultimo} tipo="ultimo" />
+            <MatchCard jogo={jogos.proximo} tipo="proximo" />
+          </div>
         </div>
       </section>
 

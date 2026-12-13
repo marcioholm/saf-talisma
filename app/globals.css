@@ -1821,3 +1821,114 @@ footer.site-footer {
     font-size: 24px;
   }
 }
+
+/* ============================================================
+   HOME · matéria em destaque no hero + central de jogos
+   ============================================================ */
+.hero-number-hidden { display: none; }
+
+.hero-feature {
+  position: absolute;
+  z-index: 2;
+  right: max(20px, calc((100% - 1180px) / 2));
+  top: 64px;
+  width: min(440px, 38%);
+  aspect-ratio: 4 / 5;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #111;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(210, 0, 210, 0.35);
+  color: #fff;
+  text-decoration: none;
+}
+.hero-feature img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease; }
+.hero-feature:hover img { transform: scale(1.04); }
+.hero-feature::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.35) 45%, transparent 70%);
+}
+.hero-feature-copy { position: absolute; z-index: 1; left: 22px; right: 22px; bottom: 22px; }
+.hero-feature-copy span {
+  display: inline-block;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  background: var(--magenta);
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+.hero-feature-copy h2 {
+  font-family: "Barlow Condensed", sans-serif;
+  font-weight: 800;
+  font-size: 28px;
+  line-height: 1.05;
+  text-transform: uppercase;
+  margin: 10px 0 8px;
+}
+.hero-feature-copy small { color: #d9d9d9; font-size: 13px; }
+
+.match-center { background: #0d0d0d; color: #fff; padding: 40px 0 48px; border-top: 1px solid #1f1f1f; }
+.mc-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 18px; }
+.mc-head h2 {
+  font-family: "Barlow Condensed", sans-serif;
+  font-weight: 900;
+  font-size: 30px;
+  text-transform: uppercase;
+  margin: 0;
+}
+.mc-head a { color: #ddd; font-family: "Barlow Condensed", sans-serif; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 13px; text-decoration: none; }
+.mc-head a b { color: var(--magenta-soft); margin-left: 6px; }
+.mc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.mc-card {
+  background: linear-gradient(160deg, #171117 0%, #0f0f0f 100%);
+  border: 1px solid #262626;
+  border-radius: 14px;
+  padding: 18px 20px 16px;
+}
+.mc-next { border-color: rgba(210, 0, 210, 0.45); }
+.mc-top { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.mc-label {
+  font-family: "Barlow Condensed", sans-serif;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--green);
+}
+.mc-next .mc-label { color: var(--magenta-soft); }
+.mc-comp { font-size: 12px; color: #9a9a9a; text-align: right; }
+.mc-teams { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin: 18px 0 14px; }
+.mc-team { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.mc-team b { font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 16px; text-transform: uppercase; line-height: 1.1; }
+.mc-crest { width: 56px; height: 56px; object-fit: contain; }
+.mc-crest-text {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #222;
+  font-family: "Barlow Condensed", sans-serif;
+  font-weight: 800;
+  font-size: 15px;
+  color: #ddd;
+}
+.mc-score { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 110px; }
+.mc-score strong { font-family: "Barlow Condensed", sans-serif; font-weight: 900; font-size: 48px; line-height: 1; }
+.mc-score strong i { font-style: normal; color: #666; font-size: 28px; margin: 0 8px; vertical-align: middle; }
+.mc-vs { color: var(--magenta); font-size: 34px !important; }
+.mc-result { font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; padding: 3px 8px; border-radius: 4px; }
+.mc-vitória { background: rgba(97, 206, 112, 0.15); color: var(--green); }
+.mc-empate { background: rgba(255, 255, 255, 0.1); color: #ddd; }
+.mc-derrota { background: rgba(255, 80, 80, 0.12); color: #ff8a8a; }
+.mc-bottom { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: #a8a8a8; border-top: 1px solid #222; padding-top: 12px; text-transform: capitalize; }
+.mc-empty { display: flex; flex-direction: column; justify-content: center; min-height: 190px; }
+.mc-empty p { font-family: "Barlow Condensed", sans-serif; font-weight: 800; font-size: 24px; text-transform: uppercase; margin: 14px 0 4px; }
+.mc-empty small { color: #9a9a9a; }
+
+@media (max-width: 900px) {
+  .hero-feature { position: relative; right: auto; top: auto; width: calc(100% - 40px); margin: 28px auto 40px; aspect-ratio: 16 / 10; display: block; }
+  .mc-grid { grid-template-columns: 1fr; }
+}
